@@ -2,7 +2,9 @@
 import argparse, json, os
 from . import biotech, connector, habitat, organism, protocol, provenance, store
 
-UPID = os.environ.get("LIFER_PROTEOME", "UP000020218")
+# Candidatus Undinarchaeum marinum: 709 proteins, pulled from the deep Atlantic
+# and the Arctic, never grown. The shopping list is long and the question is sharp.
+UPID = os.environ.get("LIFER_PROTEOME", "UP000604391")
 PATHWAYS_PER_DAY = int(os.environ.get("LIFER_PATHWAYS_PER_DAY", "5"))
 
 
