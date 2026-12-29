@@ -65,6 +65,15 @@ def _search(query, limit):
     return _get(url) or []
 
 
+def _float(value):
+    """A coordinate, or None. The archive writes them as strings, sometimes blank."""
+    try:
+        out = float(str(value).strip())
+    except (TypeError, ValueError):
+        return None
+    return out if -180.0 <= out <= 180.0 else None
+
+
 def _record(row, scope):
     where = [_clean(row.get("country")), _clean(row.get("location"))]
     if not where[1] and _clean(row.get("lat")) and _clean(row.get("lon")):
@@ -78,6 +87,8 @@ def _record(row, scope):
     return {
         "country": where[0],
         "location": where[1],
+        "lat": _float(row.get("lat")),
+        "lon": _float(row.get("lon")),
         "environment": env,
         "biome": _clean(row.get("environment_biome")),
         "collection_date": _clean(row.get("collection_date")),

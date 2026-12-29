@@ -3,7 +3,7 @@ import html, json, os, sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from lifer import store                                   # noqa: E402
+from lifer import mapview, store                          # noqa: E402
 
 PORT = int(os.environ.get("PORT", "8080"))
 
@@ -35,6 +35,11 @@ td.mono{font-variant-numeric:tabular-nums;white-space:nowrap}
 .day{border-top:1px solid var(--rule);padding:1rem 0}
 .day h3{margin:0 0 .3rem;font-size:.76rem;letter-spacing:.09em;color:var(--accent);
  text-transform:uppercase;font-weight:600}
+.maps{display:grid;gap:1.2rem;margin:.8rem 0 1.4rem}
+@media(min-width:40rem){.maps:has(figure+figure){grid-template-columns:1fr 1fr}}
+figure.map{margin:0}
+figure.map svg{display:block;border:1px solid var(--rule);border-radius:2px;background:#dfe7ec}
+figcaption{font-size:.74rem;color:var(--muted);margin-top:.4rem;line-height:1.45}
 .day pre{margin:0;font:13px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;color:#3a352b}
 footer{margin-top:3.5rem;border-top:1px solid var(--rule);padding-top:1rem;font-size:.78rem;
  color:var(--muted)}
@@ -70,8 +75,12 @@ def render(conn):
             f"<div class=small>{esc(s['accession'] or '')}</div></td></tr>"
             for s in plan["where_to_go"]) or \
             "<tr><td colspan=5 class=small>No sample record carries a usable place yet.</td></tr>"
+        target = plan["where_to_go"][0] if plan["where_to_go"] else None
+        if not (target and isinstance(target.get("lat"), float)):
+            target = None
+        drawn = mapview.draw(plan.get("points") or [], target=target)
         body = (
-            f"<h2><b>1</b>Where to go</h2>"
+            f"<h2><b>1</b>Where to go</h2>{drawn}"
             f"<table><tr><th>Place</th><th>What to sample</th><th>Depth m</th>"
             f"<th>Last caught</th><th>Certainty</th></tr>{places}</table>"
             f"<p class=small>{esc(plan['when']['advice'])}, from "

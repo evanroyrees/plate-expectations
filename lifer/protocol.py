@@ -74,6 +74,9 @@ def sites(sightings, top=5):
             "named_as": record.get("name_on_record"),
             "certainty": "this species" if record.get("scope") == "species" else "its genus only",
             "accession": record.get("accession"),
+            "lat": record.get("lat"),
+            "lon": record.get("lon"),
+            "scope": record.get("scope"),
         })
     return out
 
@@ -181,6 +184,17 @@ def detection(facts):
     ]
 
 
+def points(sightings):
+    """Every record that can be put on a map, kept whole."""
+    return [{"lat": s["lat"], "lon": s["lon"], "scope": s.get("scope"),
+             "location": s.get("location"), "country": s.get("country"),
+             "environment": s.get("environment"), "depth": s.get("depth"),
+             "collection_date": s.get("collection_date"),
+             "accession": s.get("accession")}
+            for s in sightings
+            if isinstance(s.get("lat"), float) and isinstance(s.get("lon"), float)]
+
+
 def build(upid, facts, gaps, sightings, company):
     """The whole plan."""
     found = sites(sightings)
@@ -194,4 +208,5 @@ def build(upid, facts, gaps, sightings, company):
         "who_to_grow_it_with": partners(gaps, company),
         "how_you_will_know": detection(facts),
         "oxygen": air,
+        "points": points(sightings),
     }
