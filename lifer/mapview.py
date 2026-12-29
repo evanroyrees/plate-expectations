@@ -92,6 +92,8 @@ def _panel(view, points, radius, target, label):
     west, east, south, north = view
     x0, y0 = project(west, north)
     x1, y1 = project(east, south)
+    inset = radius * 1.6                 # a marker at the pole must not be cut in half
+    y0, y1 = y0 - inset, y1 + inset
     box = f"{x0:.1f} {y0:.1f} {x1 - x0:.1f} {y1 - y0:.1f}"
     ratio = f"{x1 - x0:.1f} / {y1 - y0:.1f}"
     return f"""<figure class=map>
@@ -125,10 +127,14 @@ def draw(sightings, target=None):
     if not target:
         return f'<div class=maps>{world}</div>'
 
+    def elsewhere(point):
+        return (abs(point["lat"] - target["lat"]) > 1e-6
+                or abs(point["lon"] - target["lon"]) > 1e-6)
+
     near = [target] + [p for p in points
                        if abs(p["lon"] - target["lon"]) < 25
                        and abs(p["lat"] - target["lat"]) < 25
-                       and p is not target]
+                       and elsewhere(p)]
     view = bounds(near, pad=14.0)
     degrees = max(view[1] - view[0], 1.0)
     where = ", ".join(filter(None, [
