@@ -1,7 +1,7 @@
 """Public data sources. All keyless."""
 import json, time, urllib.parse, urllib.request
 
-UA = "protein-lifer/0.1 (research agent; contact via repository)"
+UA = "plate-expectations/0.1 (research agent; contact via repository)"
 EBI = "https://www.ebi.ac.uk"
 UNIPROT = "https://rest.uniprot.org"
 AF = "https://alphafold.ebi.ac.uk"

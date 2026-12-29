@@ -27,15 +27,26 @@ def run(conn=None, pathways_per_day=PATHWAYS_PER_DAY):
     known = store.known_pathways(conn)
     gaps = [row["pathway"] for row in known if row["verdict"] != "present"]
 
-    papers = organism.host_clues(facts["organism"], facts["lineage"])
+    try:
+        papers = organism.host_clues(facts["organism"], facts["lineage"])
+    except Exception as exc:                              # noqa: BLE001
+        papers = []
+        did.append(f"the literature search was unreachable today: {exc}")
     fresh = store.save_papers(conn, [
         {"id": p["id"], "title": p["title"], "year": p["year"],
          "journal": "", "doi": "", "abstract": p["abstract"]} for p in papers if p["id"]])
     if fresh:
         did.append(f"{len(fresh)} new paper(s) about it or its genus")
-    company = organism.consortium_hints(facts["organism"], facts["lineage"])
+    try:
+        company = organism.consortium_hints(facts["organism"], facts["lineage"])
+    except Exception as exc:                              # noqa: BLE001
+        company = []
+        did.append(f"the co-culture search was unreachable today: {exc}")
 
-    kin = organism.relatives(facts["lineage"], UPID)
+    try:
+        kin = organism.relatives(facts["lineage"], UPID)
+    except Exception:                                     # noqa: BLE001
+        kin = []
     claim, confidence, falsifier = organism.judge(facts, known, kin, papers)
     if gaps and company:
         claim += (f" {len(company)} report(s) mention co-culture or cross-feeding for this "
@@ -87,10 +98,23 @@ def run(conn=None, pathways_per_day=PATHWAYS_PER_DAY):
               "annotation. No evidence of a pathway is not proof that it is missing."))
 
     if connector.available():
-        connector.remember([
-            {"id": f"gap:{UPID}:{p}", "text": f"{facts['organism']} shows no evidence of making {p}.",
-             "metadata": {"kind": "auxotrophy", "organism": facts["organism"], "pathway": p}}
-            for p in gaps])
+        kept = connector.remember([
+            {"id": f"gap:{UPID}:{p}",
+             "text": (f"{facts['organism']} shows no evidence of making {p}, "
+                      f"so a medium has to supply it."),
+             "metadata": {"kind": "auxotrophy", "organism": facts["organism"],
+                          "pathway": p, "proteome": UPID}}
+            for p in gaps], conn=conn, day=store.today())
+        if kept:
+            did.append(f"embedded {kept} gap(s) into the shared memory through Pinecone")
+        seen_before = connector.recall(
+            f"which organisms cannot make the things {facts['organism']} cannot make",
+            conn=conn, top_k=5)
+        others = [r for r in seen_before
+                  if r["metadata"].get("organism") != facts["organism"]]
+        if others:
+            did.append("a sibling agent has met " + ", ".join(
+                sorted({r["metadata"].get("pathway", "?") for r in others})) + " before")
 
     entry = "\n".join([f"{facts['organism']}, {facts['proteins']} proteins."]
                       + [f"Today: {d}" for d in did]
